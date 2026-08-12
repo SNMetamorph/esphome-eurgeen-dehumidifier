@@ -1,0 +1,99 @@
+esphome:
+  name: neoline-dehumidifier
+  friendly_name: "Neoline Dehumidifier"
+
+esp8266:
+  board: d1_mini
+
+external_components:
+  - source: github://SNMetamorph/esphome-eurgeen-dehumidifier@master
+    components: [ jhs_ac ]
+    refresh: 0s
+
+# Enable logging
+logger:
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: "your-encryption-key"
+
+ota:
+  - platform: esphome
+    password: "your-ota-password"
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "Neoline Dehumidifier Hotspot"
+    password: "your-ap-password"
+
+captive_portal:
+
+# Tuya MCUs require time synchronization for proper operation
+time:
+  - platform: sntp
+    id: tuya_time
+
+# Attach Tuya component, it is necessary since Eurgeen dehumidifiers using Tuya MCU protocol
+tuya:
+  id: tuya_mcu
+  time_id: tuya_time
+
+uart:
+  # ATTENTION! Use GPIO4 (D2) and GPIO5 (D1) as the TX and RX for NodeMCU-like boards!
+  tx_pin: D2
+  rx_pin: D1
+  baud_rate: 9600
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+
+switch:
+  - platform: tuya
+    name: "Ionizer"
+    tuya_id: tuya_mcu
+    switch_datapoint: 10
+
+  - platform: tuya
+    name: "Child Lock"
+    tuya_id: tuya_mcu
+    switch_datapoint: 16
+
+number:
+  - platform: tuya
+    name: "Countdown Timer"
+    tuya_id: tuya_mcu
+    number_datapoint: 17
+    min_value: 0
+    max_value: 24
+    step: 1
+    unit_of_measurement: "h"
+    device_class: duration
+
+binary_sensor:
+  - platform: tuya
+    name: "Water Tank Full"
+    tuya_id: tuya_mcu
+    sensor_datapoint: 19
+    device_class: problem
+
+climate:
+  - platform: eurgeen_dehumidifier
+    name: "NDL-08L"
+    power_datapoint: 1
+    target_humidity_datapoint: 2
+    current_humidity_datapoint: 6
+    current_temperature_datapoint: 7
+    fan_speed_datapoint: 4
+    presets_enum_datapoint: 5
+    presets:
+      - name: "Dry Clothes"
+        value: 0
+      - name: "Auto"
+        value: 1
+      - name: "Night"
+        value: 2
